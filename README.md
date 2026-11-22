@@ -57,7 +57,7 @@ The recording at the top: the teacher picks questions from a bank of 66 (or has 
 ## AI that is kept honest
 
 <p align="center">
-  <img src="docs/media/ai-questions.webp" width="860" alt="The teacher picks Fractions and asks for 3 new questions; the screen shows the model writing each one, checking the calculations, saving it and designing the wrong options; question 2 turns red and is dropped; the result reads 2 of 3 questions ready, in 1 min 18 s">
+  <img src="docs/media/ai-questions.webp" width="860" alt="The teacher picks Fractions and asks for 3 new questions; the screen shows the model writing each one, checking the calculations, saving it and designing the wrong options; question 2 turns red and is dropped; the result reads 2 of 3 questions ready, in 1 min 17 s">
 </p>
 
 <p align="center">
@@ -121,27 +121,37 @@ A clicker is a small ESP32-C3 board with four answer buttons and one light. It j
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/media/question-bank.jpg" alt="Question editor for 'How much is 8/12 simplified?': options A to C are labelled with the misconception behind them and feedback for the student, D is marked correct">
-      <br><sub><b>The question bank.</b> Each wrong option names the mistake behind it and the feedback the student gets.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/media/misconception-alert.jpg" alt="Result screen: the correct answer is D, 2/3; 2 of 3 students (67%) chose 2/12, flagged as a majority misconception, with the explanation 'you divided only the numerator' being read aloud">
-      <br><sub><b>A misconception caught.</b> Two of the three students chose 2/12, so the box reads out why that's wrong.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
       <img src="docs/media/classroom-screen.jpg" alt="Classroom display: the question 'How much is 5/10 simplified?' with four large coloured answers and a countdown">
       <br><sub><b>The classroom display,</b> on the projector or TV over HDMI.</sub>
     </td>
-    <td valign="top">
+    <td width="50%" valign="top">
       <img src="docs/media/group-report.jpg" alt="Group summary after the game: 67% average, 6 answers to 2 questions, the hardest question was 8/12 with 33% correct, and the repeated mistake: 2 students chose 2/12 because they divided only the numerator">
       <br><sub><b>After the game,</b> a report of the hardest questions and the mistakes that keep coming up.</sub>
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/media/question-bank.jpg" alt="Question editor for 'How much is 8/12 simplified?': options A to C are labelled with the misconception behind them and feedback for the student, D is marked correct">
+      <br><sub><b>The question bank.</b> Each wrong option names the mistake behind it and the feedback the student gets.</sub>
+    </td>
+    <td valign="top">
+      <img src="docs/media/analytics.jpg" alt="Weekly quiz analytics: 67% overall accuracy across 48 answers from 6 students, Arithmetic as best and most improved topic (+33 pts) and Fractions as hardest (50%), per-topic bars with week-over-week changes, and the top five repeated misconceptions">
+      <br><sub><b>Weekly analytics.</b> Accuracy by topic against the week before, plus the misconceptions students fall for most.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/media/tts-settings.jpg" alt="Teacher settings sheet with the Voice section expanded: Spanish selected, Qwen3-TTS voice base-default set as default ('Predeterminada'), and a button to play a voice sample">
+      <br><sub><b>Offline voice settings.</b> Pick Spanish, K'iche' or Q'eqchi', choose the default voice for the lesson, and play a sample.</sub>
+    </td>
+    <td valign="top">
+      <img src="docs/media/metrics.webp" alt="Appliance health panel ('Estado del Jetson') showing simulated 8 GB Jetson Orin Nano readings across a workload cycle: 6 CPU cores at idle (16% CPU, 8% GPU, 1.2 GB free RAM, 55.1 °C, 7.83 W, gemma4:e2b and piper loaded), spiking under load (89% CPU across 6 cores at 1510 MHz, 99% GPU at 624 MHz, 73.1 °C, 14.86 W), and clicking 'Liberar memoria' to unload both models and free 3.4 GB back to 4.6 GB free RAM">
+      <br><sub><b>Appliance health monitor.</b> Processor, GPU, memory, thermals, power and loaded models, with a button to release unused models and voices, shown here with simulated Jetson Orin Nano readings.</sub>
+    </td>
+  </tr>
 </table>
 
-<sub>The interface is in Spanish, as used in the classroom. Everything shown was recorded on a development machine, with Gemma 4 running locally through llama.cpp.</sub>
+<sub>The interface is in Spanish, as used in the classroom. Everything shown was recorded on a development machine with the real app and backend; in the AI questions recording a stand-in replaced the local model, and the tutor gave its built-in hints without the model rewording them.</sub>
 
 ---
 
