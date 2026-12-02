@@ -46,6 +46,7 @@ _VALID_ENGINES: frozenset[str] = frozenset(
         "moss-nano",
         "kokoro",
         "melo",
+        "mms",
         "qwen3-tts",
         "qwen",
     }

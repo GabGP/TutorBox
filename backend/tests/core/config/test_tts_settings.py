@@ -262,6 +262,7 @@ def test_build_tts_config_engine_variants(monkeypatch) -> None:
         "moss-nano",
         "kokoro",
         "melo",
+        "mms",
         "qwen3-tts",
         "qwen",
     ):

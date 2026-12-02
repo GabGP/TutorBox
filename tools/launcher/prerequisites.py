@@ -21,6 +21,11 @@ def check_voice_models(models_dir: Path | None = None) -> list[str]:
     ).is_file() and (
         target_dir / "qwen" / "mmproj-Qwen3-TTS-12Hz-1.7B-Base-Q8_0.gguf"
     ).is_file()
+    mms_ok = all(
+        (target_dir / "mms" / checkpoint / filename).is_file()
+        for checkpoint in ("mms-tts-quc-dialect_central", "mms-tts-kek")
+        for filename in ("model.onnx", "vocab.json")
+    )
 
     missing: list[str] = []
     if not piper_ok:
@@ -29,6 +34,8 @@ def check_voice_models(models_dir: Path | None = None) -> list[str]:
         missing.append("Kokoro-82M")
     if not qwen_ok:
         missing.append("Qwen3-TTS")
+    if not mms_ok:
+        missing.append("MMS (K'iche'/Q'eqchi')")
     return missing
 
 
@@ -97,11 +104,11 @@ def _check_voice_models_present() -> None:
             "       Spoken feedback (>51% rule) will fall back to available engines or eSpeak-ng."
         )
         print(
-            "       To download models: ./run.py --download-models [all|qwen|kokoro|minimal]"
+            "       To download models: ./run.py --download-models [all|qwen|kokoro|mayan|minimal]"
         )
     else:
         print(
-            f"{TAG_OK} Found all neural voice models (Piper/Sherpa, Kokoro, Qwen3-TTS)"
+            f"{TAG_OK} Found all neural voice models (Piper/Sherpa, Kokoro, Qwen3-TTS, MMS)"
         )
 
 

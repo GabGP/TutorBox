@@ -79,3 +79,65 @@ def test_router_registers_the_mms_backend():
     router = TTSRouter(piper=_backend("piper", False), espeak=_backend("espeak", False))
     mms = router.get_backend("mms")
     assert mms is not None and mms.engine_name == "mms"
+
+
+@pytest.mark.parametrize("lang", ["quc", "kek"])
+@pytest.mark.parametrize("engine", [None, "auto"])
+def test_router_preload_auto_uses_mms_for_mayan_languages(lang, engine):
+    """Auto preload for Kʼicheʼ/Qʼeqchiʼ must select MMS, never Spanish engines."""
+    qwen = _backend("qwen3-tts", True)
+    mms = _backend("mms", True)
+    mms.preload.return_value = 18.5
+    router = TTSRouter(
+        piper=_backend("piper", True),
+        espeak=_backend("espeak", True),
+        sherpa=_backend("sherpa", True),
+        qwen=qwen,
+        backends={"mms": mms},
+    )
+
+    loaded_engine, load_ms = router.preload(engine=engine, lang=lang)
+    assert loaded_engine == "mms"
+    assert load_ms == 18.5
+    mms.preload.assert_called_once_with(voice=lang)
+    qwen.preload.assert_not_called()
+
+
+def test_router_preload_auto_kiche_uses_configured_espeak_voice(monkeypatch):
+    """When MMS is missing, Kʼicheʼ auto preload uses TTS_VOICE_QUC on eSpeak."""
+    from core.config import clear_settings_cache
+
+    monkeypatch.setenv("TTS_VOICE_QUC", "quc-custom")
+    clear_settings_cache()
+    try:
+        espeak = _backend("espeak", True)
+        espeak.preload.return_value = 1.2
+        qwen = _backend("qwen3-tts", True)
+        router = TTSRouter(
+            piper=_backend("piper", False),
+            espeak=espeak,
+            qwen=qwen,
+            backends={"mms": _backend("mms", False)},
+        )
+        loaded_engine, load_ms = router.preload(lang="quc")
+        assert loaded_engine == "espeak"
+        assert load_ms == 1.2
+        espeak.preload.assert_called_once_with(voice="quc-custom")
+        qwen.preload.assert_not_called()
+    finally:
+        clear_settings_cache()
+
+
+@pytest.mark.parametrize("lang", ["quc", "kek"])
+def test_router_preload_auto_mayan_raises_when_missing(lang):
+    """Without a Mayan voice, auto preload must fail rather than load Spanish Qwen."""
+    qwen = _backend("qwen3-tts", True)
+    router = TTSRouter(
+        piper=_backend("piper", True),
+        espeak=_backend("espeak", True),
+        qwen=qwen,
+        backends={"mms": _backend("mms", False)},
+    )
+    with pytest.raises(TTSUnavailableError, match=f"language '{lang}'"):
+        router.preload(lang=lang)
+    qwen.preload.assert_not_called()

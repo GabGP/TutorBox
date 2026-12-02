@@ -13,10 +13,12 @@ from core.tts.engines import (
 )
 from core.tts.protocols import TTSBackend
 from core.tts.router.fallback import preload_with_fallback, synthesize_with_fallback
+from core.tts.router.mayan import MAYAN_LANGUAGES
 from core.tts.router.selection import (
     get_engine_status,
     get_max_cache_entries,
     resolve_target_backend,
+    resolve_voice_for_backend,
 )
 
 __all__ = ["TTSRouter", "get_tts_router"]
@@ -70,10 +72,11 @@ class TTSRouter:
     ) -> tuple[str, float]:
         """Preloads model weights for backend, returning (engine, load_ms)."""
         target_engine = (engine or get_settings().tts.engine).lower()
-        if target_engine == "auto":
+        if target_engine == "auto" and lang not in MAYAN_LANGUAGES:
             return preload_with_fallback(self._backends, lang=lang, voice=voice)
         backend = self.select_backend(lang=lang, engine=engine)
-        return backend.engine_name, backend.preload(voice=voice or lang)
+        target_voice = resolve_voice_for_backend(backend, lang, voice, self.espeak)
+        return backend.engine_name, backend.preload(voice=target_voice)
 
     def unload(self, engine: str | None = None) -> str:
         """Unloads weights from memory for the target engine or all backends."""
@@ -104,11 +107,7 @@ class TTSRouter:
         backend: str | None = None,
         bypass_cache: bool = False,
     ) -> bytes:
-        """Synthesizes text into WAV bytes, leveraging in-memory LRU cache.
-
-        Preview callers pass bypass_cache so nondeterministic engines
-        always render fresh audio instead of a cached first take.
-        """
+        """Synthesizes WAV bytes with LRU caching (bypass_cache skips cache for previews)."""
         cache_key = (
             (text, lang, voice or "")
             if not backend

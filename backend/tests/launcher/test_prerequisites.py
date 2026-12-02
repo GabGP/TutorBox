@@ -17,6 +17,11 @@ def _write_all_voice_models(models_dir: Path) -> None:
     qwen_dir.mkdir(parents=True)
     (qwen_dir / "Qwen3-TTS-12Hz-1.7B-Base-Q4_K_M.gguf").write_bytes(b"gguf")
     (qwen_dir / "mmproj-Qwen3-TTS-12Hz-1.7B-Base-Q8_0.gguf").write_bytes(b"mmproj")
+    for checkpoint in ("mms-tts-quc-dialect_central", "mms-tts-kek"):
+        mms_dir = models_dir / "mms" / checkpoint
+        mms_dir.mkdir(parents=True)
+        (mms_dir / "model.onnx").write_bytes(b"onnx")
+        (mms_dir / "vocab.json").write_text("{}", encoding="utf-8")
 
 
 def test_check_voice_models_reports_missing_models(tmp_path):
@@ -25,6 +30,7 @@ def test_check_voice_models_reports_missing_models(tmp_path):
     assert "Piper/Sherpa" in missing
     assert "Kokoro-82M" in missing
     assert "Qwen3-TTS" in missing
+    assert "MMS (K'iche'/Q'eqchi')" in missing
 
     (tmp_path / "es_ES-sharvard-medium.onnx").write_bytes(b"weights")
     remaining = prerequisites.check_voice_models(tmp_path)
@@ -45,6 +51,13 @@ def test_check_voice_models_reports_qwen_missing_without_projector(tmp_path):
     assert prerequisites.check_voice_models(tmp_path) == ["Qwen3-TTS"]
 
 
+def test_check_voice_models_reports_mms_missing_without_export(tmp_path):
+    """Verifies MMS is reported missing if either language's ONNX export is absent."""
+    _write_all_voice_models(tmp_path)
+    (tmp_path / "mms" / "mms-tts-kek" / "model.onnx").unlink()
+    assert prerequisites.check_voice_models(tmp_path) == ["MMS (K'iche'/Q'eqchi')"]
+
+
 def test_check_voice_models_defaults_to_tts_models_dir():
     """Verifies check_voice_models without an argument inspects paths.TTS_MODELS_DIR."""
     with patch(
@@ -52,7 +65,12 @@ def test_check_voice_models_defaults_to_tts_models_dir():
     ) as is_file_mock:
         missing = prerequisites.check_voice_models()
 
-    assert missing == ["Piper/Sherpa", "Kokoro-82M", "Qwen3-TTS"]
+    assert missing == [
+        "Piper/Sherpa",
+        "Kokoro-82M",
+        "Qwen3-TTS",
+        "MMS (K'iche'/Q'eqchi')",
+    ]
     checked_paths = [call.args[0] for call in is_file_mock.call_args_list]
     assert checked_paths
     assert all(path.is_relative_to(paths.TTS_MODELS_DIR) for path in checked_paths)
