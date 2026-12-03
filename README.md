@@ -42,7 +42,7 @@ Many schools in rural Guatemala have no internet and few resources, and many stu
 - **Three modes in one box:** a [classroom quiz](#classroom-quiz) the whole class plays together, a [Socratic tutor](#a-tutor-that-never-gives-the-answer) for practice after class, and [take-home apps](#take-home-apps) with offline games for each grade.
 - **Wrong answers that teach.** Every wrong option is designed around a specific mistake ("divided only the numerator", "subtracted to simplify"), so the results show *why* students got it wrong, not just how many.
 - **Speaks up when the class is stuck.** If more than 51% of the students pick the same wrong answer, the box explains that mistake aloud, offline, in Spanish, K'iche' or Q'eqchi'. The explanations themselves are still written in Spanish only: the Mayan voices read them until native speakers translate them.
-- **AI that is kept honest.** A small language model on the box (Gemma) writes new questions and talks to students, but a computer algebra engine (SymPy) [checks the maths](#ai-that-is-kept-honest) every time. The model never decides what is correct.
+- **AI that is kept honest.** Small local language models on the box (`qwen2.5:3b` for quizzes and `DeepSeek-R1-Distill-Qwen-1.5B` for the tutor, via Ollama) write new questions and assist students, but a computer algebra engine (SymPy) [checks the maths](#ai-that-is-kept-honest) every time. The model never decides what is correct.
 - **Works with or without phones.** Students answer on a phone or on an [ESP32 clicker](#clickers-for-students-without-phones) with four buttons and a light.
 - **Safe for kids.** Students log in with a PIN that's stored hashed, never in plain text, and the network is a closed local Wi-Fi.
 
@@ -61,16 +61,16 @@ The recording at the top: the teacher picks questions from a bank of 66 (or has 
 </p>
 
 <p align="center">
-  <sub>Three fraction questions written by Gemma on the box. Question 2 failed the check and was dropped.</sub>
+  <sub>Three fraction questions generated on the box. Question 2 failed the check and was dropped.</sub>
 </p>
 
-The teacher picks a topic and Gemma writes the questions, each with one right answer and three wrong options built around known mistakes. Before anything reaches the class, SymPy works every problem out on its own:
+The teacher picks a topic and `qwen2.5:3b` writes the questions, each with one right answer and three wrong options built around known mistakes. Before anything reaches the class, SymPy works every problem out on its own:
 
 - the answer marked as correct must equal what SymPy computes,
 - no wrong option may secretly be correct too,
 - and each wrong option must name a mistake from that topic's list.
 
-A draft that fails goes back to the model with the reason; after three tries the question is dropped. In this recording Gemma marked **2/5** as the answer to a question whose answer is **1/2**: SymPy caught it, and the question never made it into the game. The teacher can still read and edit every question, including the explanations, in the question bank.
+A draft that fails goes back to the model with the reason; after three tries the question is dropped. In this recording the model marked **2/5** as the answer to a question whose answer is **1/2**: SymPy caught it, and the question never made it into the game. The teacher can still read and edit every question, including the explanations, in the question bank.
 
 ---
 
@@ -84,7 +84,7 @@ A draft that fails goes back to the model with the reason; after three tries the
   <sub>A real practice chat on a student's phone, with the classroom TV in tutor mode.</sub>
 </p>
 
-After class, students practise on their phones. When an answer is wrong, the tutor works out *which* mistake it was (4/12 means the tops and the bottoms were added) and replies with a hint from a ladder of up to three, never with the answer. Gemma rewrites each hint in a friendlier voice, and a guard throws the rewrite away if it reveals the answer, loses the problem's numbers or stops asking a question; the planned hint is used instead. In this chat it did exactly that, twice. The classroom TV only shows totals (connected, solved, asking for help), never names.
+After class, students practise on their phones. When an answer is wrong, the tutor works out *which* mistake it was (4/12 means the tops and the bottoms were added) and replies with a hint from a ladder of up to three, never with the answer. Built-in hints are served deterministically right away, while `DeepSeek-R1-Distill-Qwen-1.5B` handles concept questions (and optional hint rewording when enabled); an output guard discards any reply that reveals the answer, loses the problem's numbers or stops asking a question, falling back to the planned hint. The classroom TV only shows totals (connected, solved, asking for help), never names.
 
 ---
 
@@ -187,7 +187,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh   # install uv, if needed
 
 A first teacher account, `teacher1`, is created automatically; change its PIN before real use (see the [authentication docs](docs/api/auth.md)).
 
-- **Without the language model** the question bank and quizzes still work; generating new questions needs `llama-server` on `127.0.0.1:8080`.
+- **Without the language models** the question bank and quizzes still work; generating new questions and running model-assisted tutor turns uses Ollama on `http://127.0.0.1:11434/v1` on the classroom kit (or any OpenAI-compatible server via `SLM_BASE_URL`, defaulting to `http://127.0.0.1:8080/v1`).
 - **Voices:** without the neural voice models it falls back to eSpeak-ng. Download better voices with `./run.py --download-models all` (or `minimal`, `kokoro`, `qwen`, `mayan`). `mayan` fetches the K'iche' and Q'eqchi' voices (Meta MMS-TTS): the classroom explanations in those languages and the install audio guides on `/descargas`.
 - **A real classroom kit** (the Jetson and its router) is set up with Ansible: follow the [kit setup guide](infra/ansible/README.md), which runs `./run.py --prepare`.
 
@@ -200,21 +200,20 @@ graph TD
     Students["Phones & ESP32 clickers"] <-->|Wi-Fi| Router["Local router<br/>(no internet)"]
     Router <--> Nginx["Nginx"]
     subgraph Box ["Jetson Orin Nano"]
-        Nginx --> PWA["Web app (React PWA)"]
-        Nginx <--> API["FastAPI backend"]
+        Nginx <--> API["FastAPI backend<br/>(REST API + React web app)"]
         API <--> SymPy["SymPy: checks all the maths"]
-        API <--> DB[("SQLite")]
-        API <--> LLM["Gemma via llama.cpp:<br/>writes questions, tutors"]
-        API <--> Voice["Offline voices:<br/>Qwen3-TTS → Sherpa → Piper → eSpeak<br/>MMS-TTS for K'iche' and Q'eqchi'"]
+        API <--> DB[("SQLite (WAL)")]
+        API <--> LLM["Ollama (local SLMs):<br/>qwen2.5:3b (quiz)<br/>DeepSeek-R1-Distill-Qwen-1.5B (tutor)"]
+        API <--> Voice["Offline voices:<br/>Qwen3-TTS (llama.cpp) → Sherpa → Piper → eSpeak<br/>MMS-TTS for K'iche' and Q'eqchi'"]
         API --> HDMI["Classroom display (HDMI)"]
     end
 ```
 
-- **Backend:** Python 3.11+, FastAPI and WebSockets, SQLite with versioned migrations.
-- **Frontend:** a React and Vite progressive web app, served by Nginx from the box.
+- **Backend:** Python 3.11+, FastAPI (REST + HTTP polling), SQLite in WAL mode with versioned migrations.
+- **Frontend:** React 19, TypeScript and Vite web app served same-origin by FastAPI behind Nginx, plus offline Android WebView apps (Grades 1–3) in `pwa/tareas/`.
 - **Maths:** SymPy is the only authority on whether an answer is correct.
-- **Language model:** Gemma 4 (A2B, quantised to Q4_K_M) through `llama.cpp`.
-- **Voices:** Qwen3-TTS for the best Spanish, falling back to Sherpa-ONNX, Piper and finally eSpeak-ng so there is always a voice. For the Mayan languages, Meta MMS-TTS voices (K'iche' and Q'eqchi', ONNX on the CPU) speak the classroom explanations and make the take-home install guides.
+- **Language models:** `qwen2.5:3b` (quiz generation) and `DeepSeek-R1-Distill-Qwen-1.5B-GGUF:Q8_0` (Socratic tutor) through Ollama, loaded on demand so they share the Jetson's 8 GB memory with the voice engine.
+- **Voices:** `Qwen3-TTS 1.7B Base` (via CUDA-patched `llama.cpp`) for the best Spanish, falling back to Sherpa-ONNX, Piper and finally eSpeak-ng so there is always a voice. For the Mayan languages, Meta MMS-TTS voices (K'iche' and Q'eqchi', ONNX on the CPU) speak the classroom explanations and make the take-home install guides.
 
 ```text
 TutorBox/
